@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zinc-Ion Battery Molecular Dynamics Visualizer</title>
+  
+  <!-- Premium Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- React & ReactDOM CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel for JSX compilation -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- ApexCharts for Stunning Visuals -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Processed Database -->
+  <script src="data.js"></script>
+
+  <!-- Premium Custom CSS Styling -->
+  <style>
+    :root {
+      /* Dark Theme Variables (Default) */
+      --bg-base: #0b0d12;
+      --bg-surface: rgba(18, 22, 32, 0.75);
+      --bg-surface-opaque: #121620;
+      --bg-card: rgba(26, 32, 46, 0.6);
+      --bg-card-hover: rgba(35, 43, 62, 0.8);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-color-hover: rgba(99, 102, 241, 0.4);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-highlight: #ffffff;
+      
+      --color-primary: #6366f1; /* Indigo */
+      --color-primary-rgb: 99, 102, 241;
+      --color-secondary: #0ea5e9; /* Sky Blue */
+      --color-accent-dmtu: #f97316; /* DMTU Orange */
+      --color-accent-bare: #06b6d4; /* Cyan */
+      --color-success: #10b981;
+      
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.15);
+      --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.3);
+      --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.15);
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    [data-theme="light"] {
+      /* Light Theme Variables */
+      --bg-base: #f8fafc;
+      --bg-surface: rgba(255, 255, 255, 0.85);
+      --bg-surface-opaque: #ffffff;
+      --bg-card: rgba(241, 245, 249, 0.7);
+      --bg-card-hover: rgba(226, 232, 240, 0.9);
+      --border-color: rgba(0, 0, 0, 0.06);
+      --border-color-hover: rgba(99, 102, 241, 0.5);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --text-highlight: #0f172a;
+      
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.08);
+      --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.08);
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: var(--transition);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+    
+    /* Glassmorphism Classes */
+    .glass-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      border-radius: 16px;
+      transition: var(--transition);
+    }
+    
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+    
+    .glass-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-color-hover);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    
+    /* Layout */
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 24px;
+    }
+    
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .header-logo i {
+      color: var(--color-primary);
+      filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5));
+    }
+    
+    .header-title h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text-highlight);
+    }
+    
+    .header-title p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    
+    /* Interactive elements */
+    .btn-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      cursor: pointer;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: var(--transition);
+    }
+    
+    .btn-toggle:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-color-hover);
+      color: var(--text-highlight);
+    }
+    
+    .btn-toggle.active {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+      color: white;
+      border-color: transparent;
+      box-shadow: var(--shadow-glow);
+    }
+    
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+    }
+    
+    .tab-item {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: var(--transition);
+    }
+    
+    .tab-item:hover {
+      color: var(--text-highlight);
+    }
+    
+    .tab-item.active {
+      background: var(--bg-card-hover);
+      color: var(--text-highlight);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+    
+    /* Dashboard Overview Styles */
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    
+    .kpi-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--accent-gradient, var(--color-primary));
+    }
+    
+    .kpi-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+    }
+    
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-highlight);
+      font-family: 'Outfit', sans-serif;
+    }
+    
+    .kpi-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+    }
+    
+    .panel-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 24px;
+      height: fit-content;
+    }
+    
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .control-label {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+    
+    .control-buttons-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .grid-charts {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    
+    /* Table styling */
+    .table-container {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14px;
+    }
+    
+    th {
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+    
+    tr:last-child td {
+      border-bottom: none;
+    }
+    
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text-highlight);
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    
+    .badge-dmtu {
+      background: rgba(249, 115, 22, 0.15);
+      color: var(--color-accent-dmtu);
+      border: 1px solid rgba(249, 115, 22, 0.3);
+    }
+    
+    .badge-bare {
+      background: rgba(6, 182, 212, 0.15);
+      color: var(--color-accent-bare);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+    }
+    
+    /* Gallery Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 24px;
+    }
+    
+    .gallery-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    
+    .gallery-img-container {
+      width: 100%;
+      aspect-ratio: 4/3;
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(0,0,0,0.4);
+      position: relative;
+    }
+    
+    .gallery-img-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: var(--transition);
+    }
+    
+    .gallery-card:hover .gallery-img-container img {
+      transform: scale(1.03);
+    }
+    
+    .gallery-hover-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(99, 102, 241, 0.15);
+      opacity: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: var(--transition);
+    }
+    
+    .gallery-card:hover .gallery-hover-overlay {
+      opacity: 1;
+    }
+    
+    /* Code Viewer for Equations */
+    .math-block {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      border: 1px solid var(--border-color);
+      color: var(--color-secondary);
+      margin: 10px 0;
+    }
+    
+    /* Modal styles */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(8px);
+    }
+    
+    .modal-content {
+      max-width: 90%;
+      max-height: 90%;
+      position: relative;
+      background: var(--bg-surface-opaque);
+      border: 1px solid var(--border-color-hover);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .modal-content img {
+      max-width: 100%;
+      max-height: 80vh;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+    
+    .modal-close {
+      position: absolute;
+      top: -40px;
+      right: 0;
+      background: transparent;
+      border: none;
+      color: white;
+      cursor: pointer;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    /* Helper classes */
+    .flex-row-center-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .flex-column-gap-10 {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .hint-box {
+      background: rgba(99, 102, 241, 0.05);
+      border-left: 3px solid var(--color-primary);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    
+    .text-indigo { color: var(--color-primary); }
+    .text-sky { color: var(--color-secondary); }
+    .text-orange { color: var(--color-accent-dmtu); }
+    .text-cyan { color: var(--color-accent-bare); }
+    
+  </style>
+</head>
+<body>
+  
+  <div id="root"></div>
+
+  <!-- React/Babel Dynamic Rendering -->
+  <script type="text/babel">
+    
+    // Deconstruct React Hooks
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // React Wrapper Component for ApexCharts
+    const ApexChart = ({ options, series, type = 'line', height = 380 }) => {
+      const chartRef = useRef(null);
+      const chartInstance = useRef(null);
+
+      useEffect(() => {
+        if (chartRef.current) {
+          // Clean up previous instance before re-creating
+          if (chartInstance.current) {
+            chartInstance.current.destroy();
+            chartInstance.current = null;
+          }
+
+          chartInstance.current = new ApexCharts(chartRef.current, {
+            ...options,
+            chart: {
+              ...options.chart,
+              type,
+              height
+            },
+            series
+          });
+          chartInstance.current.render();
+        }
+
+        return () => {
+          if (chartInstance.current) {
+            chartInstance.current.destroy();
+            chartInstance.current = null;
+          }
+        };
+      }, [options, series, type, height]);
+
+      return <div ref={chartRef} />;
+    };
+
+    // Main App Component
+    const App = () => {
+      const [theme, setTheme] = useState('dark');
+      const [activeTab, setActiveTab] = useState('dashboard');
+      
+      // Selectors State
+      const [selectedSystem, setSelectedSystem] = useState('dmtu');
+      const [selectedVoltage, setSelectedVoltage] = useState('1.5');
+      const [selectedPair, setSelectedPair] = useState('Zn_Ow');
+      const [selectedSpecies, setSelectedSpecies] = useState('Zn');
+      const [axisType, setAxisType] = useState('log'); // log vs linear for Diffusion
+      
+      // Modal for high-res plots
+      const [activeModalImg, setActiveModalImg] = useState(null);
+      
+      // Load data from window
+      const mdData = window.MD_DATA || null;
+
+      // Toggle theme helper
+      const toggleTheme = () => {
+        const nextTheme = theme === 'dark' ? 'light' : 'dark';
+        setTheme(nextTheme);
+        document.documentElement.setAttribute('data-theme', nextTheme);
+      };
+
+      // Ensure Lucide icons are parsed after DOM updates
+      useEffect(() => {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }, [activeTab, selectedSystem, selectedVoltage, selectedPair, selectedSpecies, theme]);
+
+      // --------------------------------------------------------
+      // 1. DATA COMPUTATION FOR OVERVIEW DASHBOARD
+      // --------------------------------------------------------
+      const dashboardStats = useMemo(() => {
+        if (!mdData) return [];
+        
+        // Find Zn values for the current active system & voltage
+        const activeSummary = mdData.diffusion_summary.filter(
+          item => item.system === selectedSystem && item.voltage === selectedVoltage && item.species === 'Zn'
+        )[0];
+        
+        return activeSummary ? activeSummary : { D: 0, R2: 0, first_peak_r: 0, first_peak_g: 0, cn_val: 0 };
+      }, [selectedSystem, selectedVoltage, mdData]);
+
+      // --------------------------------------------------------
+      // 2. CHART CONFIG: DIFFUSION COEFFICIENTS
+      // --------------------------------------------------------
+      const diffusionChartConfig = useMemo(() => {
+        if (!mdData) return { series: [], options: {} };
+        
+        // Collect data points for the selected species (e.g. Zn) across all voltages (0, 0.5, 1, 1.5)
+        const voltages = mdData.voltages;
+        
+        // DMTU System curve
+        const dmtuCurve = voltages.map(v => {
+          const item = mdData.diffusion_summary.find(
+            s => s.system === 'dmtu' && s.voltage === v && s.species === selectedSpecies
+          );
+          return item ? item.D : 0;
+        });
+
+        // Bare ZnSO4 System curve (note: DMTU species is only in dmtu, handled gracefully)
+        const bareCurve = voltages.map(v => {
+          const item = mdData.diffusion_summary.find(
+            s => s.system === 'znso4' && s.voltage === v && s.species === selectedSpecies
+          );
+          return item ? item.D : null; // will result in empty or skipped points
+        });
+
+        const series = [
+          {
+            name: 'with DMTU Co-solvent',
+            data: dmtuCurve
+          }
+        ];
+        
+        if (selectedSpecies !== 'DMTU') {
+          series.push({
+            name: 'Bare ZnSO₄ System',
+            data: bareCurve
+          });
+        }
+
+        const options = {
+          chart: {
+            fontFamily: 'Outfit, sans-serif',
+            toolbar: { show: true, tools: { download: true } },
+            background: 'transparent',
+            theme: { mode: theme }
+          },
+          stroke: { curve: 'straight', width: 3 },
+          colors: [mdData.systems.dmtu.color, mdData.systems.znso4.color],
+          markers: { size: 6, strokeWidth: 0, hover: { size: 8 } },
+          grid: {
+            borderColor: theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+            strokeDashArray: 4
+          },
+          xaxis: {
+            categories: ['0.0 V (No Elec)', '0.5 V', '1.0 V', '1.5 V'],
+            labels: { style: { colors: theme === 'dark' ? '#94a3b8' : '#64748b' } },
+            title: {
+              text: 'Applied Voltage (V)',
+              style: { color: theme === 'dark' ? '#94a3b8' : '#64748b', fontWeight: 600 }
+            }
+          },
+          yaxis: {
+            logarithmic: axisType === 'log',
+            labels: {
+              formatter: (val) => val ? val.toExponential(3) : '',
+              style: { colors: theme === 'dark' ? '#94a3b8' : '#64748b' }
+            },
+            title: {
+              text: 'Diffusion Coefficient D (cm²/s)',
+              style: { color: theme === 'dark' ? '#94a3b8' : '#64748b', fontWeight: 600 }
+            }
+          },
+          tooltip: {
+            theme: theme,
+            y: { formatter: (val) => val ? `${val.toExponential(5)} cm²/s` : 'N/A' }
+          },
+          legend: {
+            labels: { colors: theme === 'dark' ? '#f1f5f9' : '#1e293b' },
+            position: 'top',
+            horizontalAlign: 'right'
+          }
+        };
+
+        return { series, options };
+      }, [selectedSpecies, axisType, theme, mdData]);
+
+      // --------------------------------------------------------
+      // 3. CHART CONFIG: RADIAL DISTRIBUTION FUNCTION (RDF)
+      // --------------------------------------------------------
+      const rdfChartConfig = useMemo(() => {
+        if (!mdData) return { series: [], options: {} };
+
+        // We fetch the RDF data for active system, voltage, and pair
+        const activeRDF = mdData.rdf_data[selectedSystem]?.[selectedVoltage]?.[selectedPair];
+        
+        if (!activeRDF) return { series: [], options: {} };
+
+        const r_vals = activeRDF.r;
+        const g_vals = activeRDF.g;
+        const cn_vals = activeRDF.cn;
+
+        // Series: Left axis: RDF g(r), Right axis: Coordination Number N(r)
+        const series = [
+          {
+            name: 'Radial Distribution Function g(r)',
+            type: 'line',
+            data: r_vals.map((r, i) => [Number(r.toFixed(3)), Number(g_vals[i].toFixed(4))])
+          },
+          {
+            name: 'Coordination Number N(r)',
+            type: 'line',
+            data: r_vals.map((r, i) => [Number(r.toFixed(3)), Number(cn_vals[i].toFixed(4))])
+          }
+        ];
+
+        const options = {
+          chart: {
+            type: 'line',
+            height: 380,
+            fontFamily: 'Outfit, sans-serif',
+            toolbar: { show: true },
+            background: 'transparent'
+          },
+          stroke: {
+            width: [3, 2],
+            dashArray: [0, 5],
+            curve: 'smooth'
+          },
+          colors: [selectedSystem === 'dmtu' ? mdData.systems.dmtu.color : mdData.systems.znso4.color, '#10b981'],
+          grid: {
+            borderColor: theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+            strokeDashArray: 4
+          },
+          xaxis: {
+            type: 'numeric',
+            labels: {
+              formatter: (val) => Number(val).toFixed(2),
+              style: { colors: theme === 'dark' ? '#94a3b8' : '#64748b' }
+            },
+            title: {
+              text: 'Distance r (Å)',
+              style: { color: theme === 'dark' ? '#94a3b8' : '#64748b', fontWeight: 600 }
+            },
+            min: 1.5,
+            max: 6.5
+          },
+          yaxis: [
+            {
+              seriesName: 'Radial Distribution Function g(r)',
+              title: {
+                text: 'Radial Distribution g(r)',
+                style: { color: theme === 'dark' ? '#94a3b8' : '#64748b', fontWeight: 600 }
+              },
+              labels: {
+                formatter: (val) => Number(val).toFixed(2),
+                style: { colors: theme === 'dark' ? '#94a3b8' : '#64748b' }
+              }
+            },
+            {
+              seriesName: 'Coordination Number N(r)',
+              opposite: true,
+              title: {
+                text: 'Coordination Number N(r)',
+                style: { color: '#10b981', fontWeight: 600 }
+              },
+              labels: {
+                formatter: (val) => Number(val).toFixed(2),
+                style: { colors: '#10b981' }
+              }
+            }
+          ],
+          tooltip: {
+            theme: theme,
+            shared: true,
+            intersect: false,
+            x: { formatter: (val) => `r = ${Number(val).toFixed(3)} Å` }
+          },
+          legend: {
+            labels: { colors: theme === 'dark' ? '#f1f5f9' : '#1e293b' },
+            position: 'top'
+          },
+          annotations: activeRDF.peak_r > 0 ? {
+            xaxis: [
+              {
+                x: Number(activeRDF.peak_r.toFixed(3)),
+                borderColor: '#ef4444',
+                label: {
+                  style: { color: '#fff', background: '#ef4444' },
+                  text: `1st Peak: ${activeRDF.peak_r.toFixed(2)} Å`
+                }
+              }
+            ]
+          } : undefined
+        };
+
+        return { series, options };
+      }, [selectedSystem, selectedVoltage, selectedPair, theme, mdData]);
+
+      // --------------------------------------------------------
+      // 4. CHART CONFIG: MEAN SQUARED DISPLACEMENT (MSD)
+      // --------------------------------------------------------
+      const msdChartConfig = useMemo(() => {
+        if (!mdData) return { series: [], options: {} };
+
+        const activeMSD = mdData.msd_data[selectedSystem]?.[selectedVoltage];
+        if (!activeMSD) return { series: [], options: {} };
+
+        const time = activeMSD.time_ns;
+        const series = [];
+
+        // Build series for each available species in this MSD
+        Object.keys(activeMSD.species).forEach(sp => {
+          const spData = activeMSD.species[sp];
+          series.push({
+            name: `${sp} MSD`,
+            data: time.map((t, idx) => [t, spData.msd[idx]])
+          });
+
+          // Overlay Linear Fit for Selected Species (e.g. Zn) to show the fitting region
+          if (sp === selectedSpecies) {
+            // y = slope * t + intercept
+            // t is time in ns. We draw the linear fit
+            const fitSeriesData = time.map(t => {
+              // Einstein relation fit is done in range 25% to 100% of simulation
+              const tMax = time[time.length - 1];
+              if (t >= tMax * 0.25) {
+                // Return fit line value (note: slope is in A^2/ns, let's keep units correct.
+                // In Python: D_cm2_s = (slope / 6) * 1e-7 => slope = D_cm2_s * 6 * 1e7
+                // slope and intercept are directly saved in the JS database! Let's check.
+                const y = spData.slope * t + spData.intercept;
+                return [t, y];
+              }
+              return [t, null]; // Skip fitting region under 25%
+            });
+
+            series.push({
+              name: `${sp} Linear Fit (25%-100%)`,
+              data: fitSeriesData
+            });
+          }
+        });
+
+        const options = {
+          chart: {
+            fontFamily: 'Outfit, sans-serif',
+            toolbar: { show: true },
+            background: 'transparent'
+          },
+          stroke: {
+            width: series.map(s => s.name.includes('Fit') ? 2 : 3),
+            dashArray: series.map(s => s.name.includes('Fit') ? 4 : 0),
+            curve: 'smooth'
+          },
+          colors: ['#6366f1', '#f97316', '#0ea5e9', '#ec4899', '#ef4444'], // Indigo, Orange, Sky, Pink, Red
+          grid: {
+            borderColor: theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+            strokeDashArray: 4
+          },
+          xaxis: {
+            type: 'numeric',
+            labels: {
+              formatter: (val) => `${Number(val).toFixed(3)} ns`,
+              style: { colors: theme === 'dark' ? '#94a3b8' : '#64748b' }
+            },
+            title: {
+              text: 'Simulation Time (ns)',
+              style: { color: theme === 'dark' ? '#94a3b8' : '#64748b', fontWeight: 600 }
+            }
+          },
+          yaxis: {
+            labels: {
+              formatter: (val) => Number(val).toFixed(2),
+              style: { colors: theme === 'dark' ? '#94a3b8' : '#64748b' }
+            },
+            title: {
+              text: 'Mean Squared Displacement MSD (Å²)',
+              style: { color: theme === 'dark' ? '#94a3b8' : '#64748b', fontWeight: 600 }
+            }
+          },
+          tooltip: {
+            theme: theme,
+            shared: true,
+            intersect: false,
+            x: { formatter: (val) => `Time: ${Number(val).toFixed(4)} ns` }
+          },
+          legend: {
+            labels: { colors: theme === 'dark' ? '#f1f5f9' : '#1e293b' },
+            position: 'top'
+          }
+        };
+
+        return { series, options };
+      }, [selectedSystem, selectedVoltage, selectedSpecies, theme, mdData]);
+
+      // If data.js did not load properly
+      if (!mdData) {
+        return (
+          <div className="modal-backdrop">
+            <div className="glass-panel" style={{ padding: '40px', textAlign: 'center', maxWidth: '450px' }}>
+              <i data-lucide="alert-triangle" style={{ width: '48px', height: '48px', color: '#f97316', margin: '0 auto 20px' }}></i>
+              <h2 style={{ marginBottom: '10px' }}>Data Not Found</h2>
+              <p style={{ color: 'var(--text-muted)', fontSize: '14px', lineHeight: '1.6' }}>
+                The processed database <code>data.js</code> could not be located. Make sure you run the extraction pipeline first to compile your molecular dynamics datasets.
+              </p>
+              <div className="math-block" style={{ marginTop: '20px' }}>
+                python extract_data.py
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="app-container">
+          
+          {/* -------------------- HEADER -------------------- */}
+          <header className="glass-panel">
+            <div className="header-logo">
+              <i data-lucide="activity" style={{ width: '28px', height: '28px' }}></i>
+              <div className="header-title">
+                <h1>Zinc-Ion Battery Molecular Dynamics Visualizer</h1>
+                <p>Comparative analysis of electrolyte structures: DMTU vs Bare ZnSO₄ under Applied Voltages</p>
+              </div>
+            </div>
+            
+            <div className="header-actions">
+              <button className="btn-toggle" onClick={toggleTheme}>
+                <i data-lucide={theme === 'dark' ? 'sun' : 'moon'} style={{ width: '16px', height: '16px' }}></i>
+                {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+              </button>
+            </div>
+          </header>
+
+          {/* -------------------- MAIN NAVIGATION TABS -------------------- */}
+          <div className="nav-tabs" style={{ alignSelf: 'center' }}>
+            <button 
+              className={`tab-item ${activeTab === 'dashboard' ? 'active' : ''}`}
+              onClick={() => setActiveTab('dashboard')}
+            >
+              <i data-lucide="layout-dashboard" style={{ width: '16px', height: '16px' }}></i>
+              Dashboard Overview
+            </button>
+            <button 
+              className={`tab-item ${activeTab === 'diffusion' ? 'active' : ''}`}
+              onClick={() => setActiveTab('diffusion')}
+            >
+              <i data-lucide="trending-up" style={{ width: '16px', height: '16px' }}></i>
+              Diffusion Coefficients
+            </button>
+            <button 
+              className={`tab-item ${activeTab === 'rdf' ? 'active' : ''}`}
+              onClick={() => setActiveTab('rdf')}
+            >
+              <i data-lucide="fingerprint" style={{ width: '16px', height: '16px' }}></i>
+              Radial Distribution (RDF)
+            </button>
+            <button 
+              className={`tab-item ${activeTab === 'msd' ? 'active' : ''}`}
+              onClick={() => setActiveTab('msd')}
+            >
+              <i data-lucide="bar-chart-2" style={{ width: '16px', height: '16px' }}></i>
+              Mean Squared Displacement (MSD)
+            </button>
+            <button 
+              className={`tab-item ${activeTab === 'gallery' ? 'active' : ''}`}
+              onClick={() => setActiveTab('gallery')}
+            >
+              <i data-lucide="image" style={{ width: '16px', height: '16px' }}></i>
+              Figures Gallery
+            </button>
+          </div>
+
+          {/* -------------------- TAB CONTENT -------------------- */}
+          
+          {/* TAB 1: OVERVIEW DASHBOARD */}
+          {activeTab === 'dashboard' && (
+            <div className="flex-column-gap-10" style={{ gap: '24px' }}>
+              
+              {/* SYSTEM SELECTORS */}
+              <div className="glass-panel" style={{ padding: '16px 24px', display: 'flex', gap: '24px', alignItems: 'center' }}>
+                <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)' }}>ACTIVE SYSTEM:</span>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button 
+                    className={`btn-toggle ${selectedSystem === 'dmtu' ? 'active' : ''}`}
+                    onClick={() => setSelectedSystem('dmtu')}
+                  >
+                    with DMTU Co-solvent
+                  </button>
+                  <button 
+                    className={`btn-toggle ${selectedSystem === 'znso4' ? 'active' : ''}`}
+                    onClick={() => setSelectedSystem('znso4')}
+                  >
+                    Bare ZnSO₄ System
+                  </button>
+                </div>
+                <div style={{ width: '1px', height: '24px', background: 'var(--border-color)' }}></div>
+                <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)' }}>APPLIED VOLTAGE:</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {mdData.voltages.map(v => (
+                    <button 
+                      key={v}
+                      className={`btn-toggle ${selectedVoltage === v ? 'active' : ''}`}
+                      onClick={() => setSelectedVoltage(v)}
+                    >
+                      {mdData.voltage_labels[v]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* STATS OVERVIEW */}
+              <div className="grid-kpis">
+                <div className="glass-panel glass-card kpi-card" style={{ '--accent-gradient': 'linear-gradient(135deg, #6366f1, #3b82f6)' }}>
+                  <span className="kpi-title">Zn²⁺ Self-Diffusion (D)</span>
+                  <span className="kpi-value">{dashboardStats.D ? dashboardStats.D.toExponential(4) : 'N/A'}</span>
+                  <span className="kpi-subtitle">cm²/s (Einstein linear fit)</span>
+                </div>
+                <div className="glass-panel glass-card kpi-card" style={{ '--accent-gradient': 'linear-gradient(135deg, #10b981, #059669)' }}>
+                  <span className="kpi-title">Einstein Fit R² Value</span>
+                  <span className="kpi-value">{dashboardStats.R2 ? dashboardStats.R2.toFixed(4) : 'N/A'}</span>
+                  <span className="kpi-subtitle">Linear regression quality score</span>
+                </div>
+                <div className="glass-panel glass-card kpi-card" style={{ '--accent-gradient': 'linear-gradient(135deg, #f97316, #ea580c)' }}>
+                  <span className="kpi-title">Zn-Ow 1st Solvation Peak</span>
+                  <span className="kpi-value">
+                    {dashboardStats.first_peak_r ? `${dashboardStats.first_peak_r.toFixed(2)} Å` : 'N/A'}
+                  </span>
+                  <span className="kpi-subtitle">Peak magnitude g(r) = {dashboardStats.first_peak_g ? dashboardStats.first_peak_g.toFixed(2) : 'N/A'}</span>
+                </div>
+                <div className="glass-panel glass-card kpi-card" style={{ '--accent-gradient': 'linear-gradient(135deg, #ec4899, #db2777)' }}>
+                  <span className="kpi-title">Solvation Coordination (CN)</span>
+                  <span className="kpi-value">
+                    {dashboardStats.cn_val !== null ? dashboardStats.cn_val.toFixed(2) : 'N/A'}
+                  </span>
+                  <span className="kpi-subtitle">Zn-Ow first solvation shell total</span>
+                </div>
+              </div>
+
+              {/* GRAPHICAL COMPARISON & QUICK INFO */}
+              <div className="dashboard-grid">
+                <div className="glass-panel panel-controls">
+                  <h3>Physical Insight</h3>
+                  <div className="hint-box" style={{ marginTop: '10px' }}>
+                    <strong>The Role of DMTU:</strong>
+                    <p style={{ marginTop: '6px' }}>
+                      Adding Dimethylthiourea (DMTU) to the ZnSO₄ electrolyte fundamentally restructures the Zn²⁺ solvation sheath. S-atoms in DMTU coordinate directly to Zn²⁺, displacing H₂O molecules and suppressing the coordination number of Zn-Ow from <b>~11</b> down to <b>0.01</b>!
+                    </p>
+                    <p style={{ marginTop: '8px' }}>
+                      This displacement prevents water-induced side reactions (dendrite growth, hydrogen evolution) on the anode surface, substantially improving battery performance.
+                    </p>
+                  </div>
+                  
+                  <div className="hint-box" style={{ marginTop: '10px', background: 'rgba(16, 185, 129, 0.05)', borderLeftColor: '#10b981' }}>
+                    <strong>Voltage Effects:</strong>
+                    <p style={{ marginTop: '6px' }}>
+                      As applied voltage increases from 0 V to 1.5 V, the self-diffusion coefficient <i>D</i> of Zinc increases by <b>almost two orders of magnitude</b> (from 1e-7 to 5.6e-6 cm²/s) in both systems, indicating rapid electrostatic migration under high potential gradients!
+                    </p>
+                  </div>
+                </div>
+
+                <div className="glass-panel" style={{ padding: '24px' }}>
+                  <div className="flex-row-center-between" style={{ marginBottom: '20px' }}>
+                    <h3 style={{ fontSize: '18px', fontWeight: '600' }}>Quantitative Analysis Database Summary</h3>
+                    <div className="badge badge-dmtu">DMTU vs Bare ZnSO₄ Comparison</div>
+                  </div>
+                  
+                  <div className="table-container">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>System</th>
+                          <th>Voltage (V)</th>
+                          <th>Species</th>
+                          <th>D (cm²/s)</th>
+                          <th>R² Score</th>
+                          <th>First Peak (Å)</th>
+                          <th>Peak Value</th>
+                          <th>Coordination No.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {mdData.diffusion_summary.map((row, idx) => (
+                          <tr key={idx} style={{
+                            background: row.system === selectedSystem && row.voltage === selectedVoltage ? 'rgba(99, 102, 241, 0.08)' : 'transparent'
+                          }}>
+                            <td>
+                              <span className={`badge ${row.system === 'dmtu' ? 'badge-dmtu' : 'badge-bare'}`}>
+                                {row.system === 'dmtu' ? 'with DMTU' : 'Bare ZnSO₄'}
+                              </span>
+                            </td>
+                            <td><b>{row.voltage} V</b></td>
+                            <td>{row.species}</td>
+                            <td style={{ fontFamily: 'JetBrains Mono', fontWeight: '500' }}>{row.D.toExponential(4)}</td>
+                            <td style={{ fontFamily: 'JetBrains Mono' }}>{row.R2.toFixed(4)}</td>
+                            <td>{row.first_peak_r ? `${row.first_peak_r.toFixed(2)} Å` : 'N/A'}</td>
+                            <td>{row.first_peak_g ? row.first_peak_g.toFixed(2) : 'N/A'}</td>
+                            <td><b>{row.cn_val !== null ? row.cn_val.toFixed(2) : 'N/A'}</b></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          )}
+
+          {/* TAB 2: DIFFUSION EXPLORER */}
+          {activeTab === 'diffusion' && (
+            <div className="dashboard-grid">
+              
+              <div className="glass-panel panel-controls">
+                <h3>Diffusion Selectors</h3>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Compare self-diffusion coefficient curves across applied voltages for different chemical species.</p>
+                
+                <div className="control-group" style={{ marginTop: '10px' }}>
+                  <span className="control-label">Chemical Species</span>
+                  <div className="control-buttons-stack">
+                    <button 
+                      className={`btn-toggle ${selectedSpecies === 'Zn' ? 'active' : ''}`}
+                      onClick={() => setSelectedSpecies('Zn')}
+                    >
+                      Zinc Ion (Zn²⁺)
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedSpecies === 'SO4' ? 'active' : ''}`}
+                      onClick={() => setSelectedSpecies('SO4')}
+                    >
+                      Sulfate Ion (SO₄²⁻)
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedSpecies === 'Wat' ? 'active' : ''}`}
+                      onClick={() => setSelectedSpecies('Wat')}
+                    >
+                      Water Molecules (H₂O)
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedSpecies === 'DMTU' ? 'active' : ''}`}
+                      onClick={() => setSelectedSpecies('DMTU')}
+                    >
+                      DMTU Co-solvent
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="control-group">
+                  <span className="control-label">Axis Scale Type</span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button 
+                      className={`btn-toggle ${axisType === 'log' ? 'active' : ''}`}
+                      style={{ flex: 1 }}
+                      onClick={() => setAxisType('log')}
+                    >
+                      Logarithmic Scale
+                    </button>
+                    <button 
+                      className={`btn-toggle ${axisType === 'linear' ? 'active' : ''}`}
+                      style={{ flex: 1 }}
+                      onClick={() => setAxisType('linear')}
+                    >
+                      Linear Scale
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="hint-box">
+                  <strong>Einstein Relation:</strong>
+                  <p style={{ marginTop: '4px' }}>
+                    Diffusion coefficients are fitted using the MSD Einstein relation in the long-term diffusive regime:
+                  </p>
+                  <div className="math-block">
+                    MSD(t) = 6 · D · t
+                  </div>
+                  <p style={{ marginTop: '4px' }}>
+                    Linear regression fitting is executed strictly between <b>25% and 100%</b> of the simulation time to ignore initial ballistic movement.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="glass-panel" style={{ padding: '24px' }}>
+                <div className="flex-row-center-between" style={{ marginBottom: '20px' }}>
+                  <div>
+                    <h3 style={{ fontSize: '18px', fontWeight: '600' }}>Self-Diffusion Coefficient D vs Applied Voltage</h3>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Comparing DMTU containing electrolyte vs Bare ZnSO₄ for <b>{selectedSpecies}</b>
+                    </p>
+                  </div>
+                  <div className="badge badge-bare">Einstein Fitting</div>
+                </div>
+                
+                <ApexChart options={diffusionChartConfig.options} series={diffusionChartConfig.series} />
+              </div>
+
+            </div>
+          )}
+
+          {/* TAB 3: RDF SOLVATION SHELL EXPLORER */}
+          {activeTab === 'rdf' && (
+            <div className="dashboard-grid">
+              
+              <div className="glass-panel panel-controls">
+                <h3>RDF Controls</h3>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Analyze the atomic distances and coordination numbers inside the first and second solvation shells.</p>
+                
+                <div className="control-group" style={{ marginTop: '10px' }}>
+                  <span className="control-label">RDF Pair Interactions</span>
+                  <div className="control-buttons-stack">
+                    <button 
+                      className={`btn-toggle ${selectedPair === 'Zn_Ow' ? 'active' : ''}`}
+                      onClick={() => setSelectedPair('Zn_Ow')}
+                    >
+                      Zn²⁺ - Ow (Water Oxygen)
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedPair === 'Zn_S' ? 'active' : ''}`}
+                      onClick={() => setSelectedPair('Zn_S')}
+                    >
+                      Zn²⁺ - S (Sulfate/DMTU Sulfur)
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedPair === 'Zn_Os' ? 'active' : ''}`}
+                      onClick={() => setSelectedPair('Zn_Os')}
+                    >
+                      Zn²⁺ - Os (Sulfate Oxygen)
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedPair === 'Zn_DMTU' ? 'active' : ''} ${selectedSystem !== 'dmtu' ? 'disabled' : ''}`}
+                      disabled={selectedSystem !== 'dmtu'}
+                      onClick={() => setSelectedPair('Zn_DMTU')}
+                    >
+                      Zn²⁺ - DMTU (Complex) {selectedSystem !== 'dmtu' && '(DMTU Only)'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="control-group">
+                  <span className="control-label">System Selection</span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button 
+                      className={`btn-toggle ${selectedSystem === 'dmtu' ? 'active' : ''}`}
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        setSelectedSystem('dmtu');
+                      }}
+                    >
+                      DMTU System
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedSystem === 'znso4' ? 'active' : ''}`}
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        setSelectedSystem('znso4');
+                        // Reset pair if Zn_DMTU was selected (bare doesn't have DMTU)
+                        if (selectedPair === 'Zn_DMTU') {
+                          setSelectedPair('Zn_Ow');
+                        }
+                      }}
+                    >
+                      Bare ZnSO₄
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="control-group">
+                  <span className="control-label">Applied Voltage</span>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    {mdData.voltages.map(v => (
+                      <button 
+                        key={v}
+                        className={`btn-toggle ${selectedVoltage === v ? 'active' : ''}`}
+                        onClick={() => setSelectedVoltage(v)}
+                      >
+                        {v} V
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                
+                <div className="hint-box">
+                  <strong>Reading the Dual-Axis:</strong>
+                  <p style={{ marginTop: '4px' }}>
+                    <b>g(r) (Solid Line):</b> Radial distribution probability. Peaks show the most likely atomic coordination shells.
+                  </p>
+                  <p style={{ marginTop: '6px' }}>
+                    <b>N(r) (Green Dashed Line):</b> Cumulative coordination number. Its value at the first RDF valley specifies the coordination number of the first solvation shell.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="glass-panel" style={{ padding: '24px' }}>
+                <div className="flex-row-center-between" style={{ marginBottom: '20px' }}>
+                  <div>
+                    <h3 style={{ fontSize: '18px', fontWeight: '600' }}>Radial Distribution g(r) & Coordination Number N(r)</h3>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Pair: <b>{selectedPair.replace('_', '-')}</b> | System: <b>{selectedSystem === 'dmtu' ? 'with DMTU' : 'Bare ZnSO₄'}</b> | Voltage: <b>{selectedVoltage} V</b>
+                    </p>
+                  </div>
+                  <div className="badge badge-dmtu">Dual Axis Visualizer</div>
+                </div>
+                
+                <ApexChart options={rdfChartConfig.options} series={rdfChartConfig.series} />
+              </div>
+
+            </div>
+          )}
+
+          {/* TAB 4: MSD TIME SERIES */}
+          {activeTab === 'msd' && (
+            <div className="dashboard-grid">
+              
+              <div className="glass-panel panel-controls">
+                <h3>MSD Time Series Options</h3>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>View the square of particle displacement over simulation time to observe the diffusion trajectory.</p>
+                
+                <div className="control-group" style={{ marginTop: '10px' }}>
+                  <span className="control-label">Fit Overlay Species</span>
+                  <div className="control-buttons-stack">
+                    <button 
+                      className={`btn-toggle ${selectedSpecies === 'Zn' ? 'active' : ''}`}
+                      onClick={() => setSelectedSpecies('Zn')}
+                    >
+                      Overlay Zn²⁺ Linear Fit
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedSpecies === 'SO4' ? 'active' : ''}`}
+                      onClick={() => setSelectedSpecies('SO4')}
+                    >
+                      Overlay SO₄²⁻ Linear Fit
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedSpecies === 'Wat' ? 'active' : ''}`}
+                      onClick={() => setSelectedSpecies('Wat')}
+                    >
+                      Overlay H₂O Linear Fit
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedSpecies === 'DMTU' ? 'active' : ''} ${selectedSystem !== 'dmtu' ? 'disabled' : ''}`}
+                      disabled={selectedSystem !== 'dmtu'}
+                      onClick={() => setSelectedSpecies('DMTU')}
+                    >
+                      Overlay DMTU Fit
+                    </button>
+                  </div>
+                </div>
+
+                <div className="control-group">
+                  <span className="control-label">System Selector</span>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button 
+                      className={`btn-toggle ${selectedSystem === 'dmtu' ? 'active' : ''}`}
+                      style={{ flex: 1 }}
+                      onClick={() => setSelectedSystem('dmtu')}
+                    >
+                      DMTU System
+                    </button>
+                    <button 
+                      className={`btn-toggle ${selectedSystem === 'znso4' ? 'active' : ''}`}
+                      style={{ flex: 1 }}
+                      onClick={() => {
+                        setSelectedSystem('znso4');
+                        if (selectedSpecies === 'DMTU') {
+                          setSelectedSpecies('Zn');
+                        }
+                      }}
+                    >
+                      Bare ZnSO₄
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="control-group">
+                  <span className="control-label">Applied Voltage</span>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    {mdData.voltages.map(v => (
+                      <button 
+                        key={v}
+                        className={`btn-toggle ${selectedVoltage === v ? 'active' : ''}`}
+                        onClick={() => setSelectedVoltage(v)}
+                      >
+                        {v} V
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="hint-box" style={{ background: 'rgba(99, 102, 241, 0.03)' }}>
+                  <strong>Fitting Window:</strong>
+                  <p style={{ marginTop: '4px' }}>
+                    The dashed fit overlay matches the linear polyfit slope from <b>25% to 100%</b> (0.25 ns to 1.0 ns). The slope is directly proportional to diffusion.
+                  </p>
+                </div>
+              </div>
+              
+              <div className="glass-panel" style={{ padding: '24px' }}>
+                <div className="flex-row-center-between" style={{ marginBottom: '20px' }}>
+                  <div>
+                    <h3 style={{ fontSize: '18px', fontWeight: '600' }}>Mean Squared Displacement (MSD) vs Time</h3>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      System: <b>{selectedSystem === 'dmtu' ? 'with DMTU' : 'Bare ZnSO₄'}</b> | Voltage: <b>{selectedVoltage} V</b>
+                    </p>
+                  </div>
+                  <div className="badge badge-bare">Time Series</div>
+                </div>
+                
+                <ApexChart options={msdChartConfig.options} series={msdChartConfig.series} />
+              </div>
+
+            </div>
+          )}
+
+          {/* TAB 5: FIGURES GALLERY */}
+          {activeTab === 'gallery' && (
+            <div className="flex-column-gap-10" style={{ gap: '20px' }}>
+              <div className="glass-panel" style={{ padding: '20px 24px' }}>
+                <h3 style={{ fontSize: '18px', fontWeight: '600' }}>High-Resolution Pre-rendered Matplotlib Plots</h3>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  Click on any plot to zoom in and examine details. These figures were generated directly using <code>analyze_md.py</code> with 300 DPI publication standards.
+                </p>
+              </div>
+              
+              <div className="gallery-grid">
+                
+                <div className="glass-panel glass-card gallery-card" onClick={() => setActiveModalImg('./plots/diffusion_coefficients.png')}>
+                  <div className="gallery-img-container">
+                    <img src="./plots/diffusion_coefficients.png" alt="Self-Diffusion Coefficient Plots" />
+                    <div className="gallery-hover-overlay">
+                      <i data-lucide="zoom-in" style={{ width: '32px', height: '32px', color: 'white' }}></i>
+                    </div>
+                  </div>
+                  <h4 style={{ fontWeight: '600', color: 'var(--text-highlight)' }}>Diffusion Coefficients Comparison</h4>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Comparison of Zn²⁺, SO₄²⁻, and H₂O self-diffusion coefficients in a log-scale Einstein relation plot.</p>
+                </div>
+                
+                <div className="glass-panel glass-card gallery-card" onClick={() => setActiveModalImg('./plots/Zn_Ow_comparison.png')}>
+                  <div className="gallery-img-container">
+                    <img src="./plots/Zn_Ow_comparison.png" alt="Zn-Ow RDF Comparison" />
+                    <div className="gallery-hover-overlay">
+                      <i data-lucide="zoom-in" style={{ width: '32px', height: '32px', color: 'white' }}></i>
+                    </div>
+                  </div>
+                  <h4 style={{ fontWeight: '600', color: 'var(--text-highlight)' }}>Zn²⁺ - Ow Solvation Structure</h4>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Radial distribution and coordination curves comparing Zn to water oxygen shells.</p>
+                </div>
+
+                <div className="glass-panel glass-card gallery-card" onClick={() => setActiveModalImg('./plots/Zn_S_comparison.png')}>
+                  <div className="gallery-img-container">
+                    <img src="./plots/Zn_S_comparison.png" alt="Zn-S RDF Comparison" />
+                    <div className="gallery-hover-overlay">
+                      <i data-lucide="zoom-in" style={{ width: '32px', height: '32px', color: 'white' }}></i>
+                    </div>
+                  </div>
+                  <h4 style={{ fontWeight: '600', color: 'var(--text-highlight)' }}>Zn²⁺ - S Sulfate/DMTU Structure</h4>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Radial distribution functions for Zinc to Sulfur interactions in DMTU co-solvent vs Bare ZnSO₄.</p>
+                </div>
+
+                <div className="glass-panel glass-card gallery-card" onClick={() => setActiveModalImg('./plots/Zn_Os_comparison.png')}>
+                  <div className="gallery-img-container">
+                    <img src="./plots/Zn_Os_comparison.png" alt="Zn-Os RDF Comparison" />
+                    <div className="gallery-hover-overlay">
+                      <i data-lucide="zoom-in" style={{ width: '32px', height: '32px', color: 'white' }}></i>
+                    </div>
+                  </div>
+                  <h4 style={{ fontWeight: '600', color: 'var(--text-highlight)' }}>Zn²⁺ - Os Sulfate Oxygen Structure</h4>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Solvation comparison for Zinc coordinating to sulfate oxygens across all applied potentials.</p>
+                </div>
+
+                <div className="glass-panel glass-card gallery-card" onClick={() => setActiveModalImg('./plots/Zn_DMTU_RDF_vs_voltage.png')}>
+                  <div className="gallery-img-container">
+                    <img src="./plots/Zn_DMTU_RDF_vs_voltage.png" alt="Zn-DMTU RDF vs Voltage" />
+                    <div className="gallery-hover-overlay">
+                      <i data-lucide="zoom-in" style={{ width: '32px', height: '32px', color: 'white' }}></i>
+                    </div>
+                  </div>
+                  <h4 style={{ fontWeight: '600', color: 'var(--text-highlight)' }}>Zn²⁺ - DMTU Complex Shells</h4>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Radial distribution function specifically for Zn coordinating to DMTU molecules as a function of voltage.</p>
+                </div>
+                
+              </div>
+            </div>
+          )}
+
+          {/* -------------------- FOOTER -------------------- */}
+          <footer className="glass-panel" style={{ padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
+            <div>Molecular Dynamics Visualization Suite • Fully Local Engine</div>
+            <div>Built for pair-programming & high-performance battery electrolyte design</div>
+          </footer>
+
+          {/* -------------------- LIGHTBOX MODAL -------------------- */}
+          {activeModalImg && (
+            <div className="modal-backdrop" onClick={() => setActiveModalImg(null)}>
+              <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                <button className="modal-close" onClick={() => setActiveModalImg(null)}>
+                  <i data-lucide="x" style={{ width: '20px', height: '20px' }}></i>
+                  Close Detail View
+                </button>
+                <img src={activeModalImg} alt="Zoomed Plot Detail" />
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    };
+
+    // Render the React app into the DOM
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+
+  </script>
+</body>
+</html>

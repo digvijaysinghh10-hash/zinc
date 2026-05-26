@@ -1,0 +1,32 @@
+# Raw LAMMPS Massive Datasets (18MB+ each, exclude to prevent repo bloat)
+dmtu/
+znso4/
+
+# Node Package Manager dependencies
+node_modules/
+/visualizer/node_modules/
+
+# Local Dev Servers & Build Outputs
+dist/
+/visualizer/dist/
+.vite/
+/visualizer/.vite/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS specific files
+.DS_Store
+Thumbs.db
+
+# Python cache & virtual environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv
+env/
+venv/
+ENV/
